@@ -306,6 +306,28 @@ body.home #process .proc{display:none}
 #inqBody .f input,#inqBody .f select,#inqBody .f textarea{min-height:44px;border:1px solid var(--line);padding:0 12px;font:inherit;font-size:16px;font-weight:400;background:#fff;width:100%}#inqBody .f textarea{padding:10px 12px;min-height:80px}
 #inqBody [hidden]{display:none!important}
 #v-shop.bmode #brands{display:none}#v-shop.bmode #cats{display:flex!important}
+/* giới thiệu brand ở đầu trang brand */
+.bab{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:start;padding:clamp(20px,3vw,36px) 0 clamp(36px,5vw,64px);margin-bottom:clamp(20px,3vw,36px);border-bottom:1px solid var(--line)}
+.bab.noimg{grid-template-columns:minmax(0,1fr);max-width:760px}
+.bab .bt{display:flex;flex-direction:column;gap:18px;position:sticky;top:96px}
+.bab .bkick{color:var(--mute)}
+.bab h2{margin:0;color:var(--ink);font-size:clamp(28px,3.4vw,44px);line-height:1.08;font-weight:500;letter-spacing:-.015em;text-wrap:balance}
+.bab .story{color:var(--ink);display:grid;gap:12px;font-size:16px;line-height:1.65;max-width:56ch}.bab .story p{margin:0}
+.bab .facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:4px 0 0;padding:16px 0 0;border-top:1px solid var(--line)}
+.bab .facts div{display:grid;gap:2px}.bab .facts dt{color:var(--mute);font-size:11px}.bab .facts dd{margin:0;font-size:14px}
+.bab .lk{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.bab .lk a,.bab .lk button{color:inherit;text-decoration:underline;text-underline-offset:4px;background:none;border:0;padding:0;cursor:pointer;font:inherit;text-transform:inherit;letter-spacing:inherit}
+.bab .rmore{display:none}
+.bab .bi{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,1vw,12px)}
+.bab .bi figure{margin:0;background:var(--soft);overflow:hidden;aspect-ratio:4/5}
+.bab .bi figure:first-child{grid-column:span 2;grid-row:span 2}
+.bab .bi.n1 figure:first-child{grid-column:1/-1;grid-row:auto}
+.bab .bi.n2{grid-template-columns:1fr 1fr}.bab .bi.n2 figure:first-child{grid-column:auto;grid-row:auto}
+.bab .bi img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:820px){.bab{grid-template-columns:1fr;gap:22px;padding-top:8px}.bab .bt{position:static;order:2}
+ .bab .bi{order:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:0 -16px;padding:0 16px;scroll-padding:0 16px;scrollbar-width:none}.bab .bi::-webkit-scrollbar{display:none}
+ .bab .bi figure,.bab .bi figure:first-child{flex:0 0 74%;scroll-snap-align:start}.bab .bi.n1 figure:first-child{flex-basis:100%}
+ .bab .story.clip{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.bab .rmore{display:inline}}
 .igrid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,1.6vw,22px);margin-top:28px}
 .igt{position:relative}.igt:nth-child(4n+2),.igt:nth-child(4n+4){margin-top:clamp(18px,4vw,52px)}
 .igi{display:block;position:relative;aspect-ratio:4/5;overflow:hidden;background:var(--soft)}.igi img{width:100%;height:100%;object-fit:cover;transition:transform .6s}.igi:hover img{transform:scale(1.04)}
@@ -341,7 +363,8 @@ body.home #process .proc{display:none}
  </section>
 <div class="wrap">
  <section class="view" id="v-shop">
-  <div class="ph1"><button class="ttl" id="catBtn" aria-label="Choose category"><h1 id="pageTitle">All items</h1><sup id="count" hidden></sup></button>
+  <div id="bAbout"></div>
+  <div class="ph1" id="shopTop"><button class="ttl" id="catBtn" aria-label="Choose category"><h1 id="pageTitle">All items</h1><sup id="count" hidden></sup></button>
    <button class="howlink cap" id="howBtn">How we process your order <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v11M2 7.5 7 12.5 12 7.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button></div>
   <div class="tabs cap" id="brands" role="tablist" aria-label="Brands"></div>
   <div class="tabs sub cap desk" id="cats" role="tablist" aria-label="Categories"></div>
@@ -455,6 +478,19 @@ function interleave(list){const g={};list.forEach(p=>(g[p.brand]=g[p.brand]||[])
  for(let i=0;out.length<list.length;i++)qs.forEach(q=>{if(q[i])out.push(q[i])});return out}
 function score(p,q){const t=T(p).toLowerCase();return t.startsWith(q)?3:new RegExp('(^|\\s)'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t)?2:1}
 let catF='',slvF='',shown=24,inBrand=false;const PAGE=24;
+function renderAbout(){
+ const el=$('bAbout');if(!el)return;const r=inBrand&&brandF?rec(brandF):{};
+ const imgs=(r.about_imgs||[]).map(safeUrl).filter(u=>u!=='#'),story=(r.about_story||'').trim(),tag=(r.about_tagline||'').trim();
+ if(!inBrand||!(story||tag||imgs.length)){el.innerHTML='';return}
+ const b=st(brandF),paras=story.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+ const facts=[['Founded',r.about_founded],['Based in',r.about_city],['Style',r.about_style]].filter(x=>(x[1]||'').trim());
+ const ig=(r.instagram||'').replace(/^@/,'');
+ el.innerHTML=`<div class="bab${imgs.length?'':' noimg'}"><div class="bt"><span class="cap bkick">About ${esc(b.name)}</span>${tag?`<h2>${esc(tag)}</h2>`:''}
+  ${paras.length?`<div class="story${story.length>320?' clip':''}" id="babStory">${paras.map(x=>`<p>${esc(x).replace(/\n/g,'<br>')}</p>`).join('')}</div>`:''}
+  ${facts.length?`<dl class="facts">${facts.map(([k,v])=>`<div><dt class="cap">${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`:''}
+  <div class="lk cap">${story.length>320?'<button class="rmore" data-babmore>Read more</button>':''}<button data-babshop>Shop ${esc(b.name)} ↓</button>${ig?`<a href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener">@${esc(ig)} →</a>`:''}</div></div>
+  ${imgs.length?`<div class="bi n${Math.min(imgs.length,3)}">${imgs.slice(0,6).map((u,i)=>`<figure><img src="${esc(u)}" alt="${esc(b.name)} ${i+1}" ${i?'loading="lazy"':''}></figure>`).join('')}</div>`:''}</div>`;
+}
 function renderShop(keep){
  if(!keep)shown=PAGE;
  const live=D.status.filter(b=>isLive(b.id)),ids=new Set(live.map(b=>b.id));
@@ -493,6 +529,7 @@ function renderShop(keep){
  $('grid').innerHTML=list.length?list.slice(0,shown).map(card).join(''):`<p class="empty">${!live.length?'Brands are coming soon.':'No products match these filters.'}</p>`;
  const left=list.length-Math.min(shown,list.length);
  $('more').innerHTML=left>0?`<button class="cap" id="loadMore">Load more</button><span>Showing ${Math.min(shown,list.length)} of ${list.length}</span>`:'';
+ renderAbout();
 }
 function picker(p){
  if(plain(p))return '';
@@ -615,7 +652,7 @@ function renderCart(){
  foot.innerHTML=`<table class="sum"><tr><td>Items</td><td>${A(t.goods)}</td></tr>
  <tr><td>${shipLbl}${t.note?` <small style="color:var(--ok)">(${esc(t.note)})</small>`:''}</td><td>${t.ship<t.base?`<s style="color:var(--mute);font-size:13px">${A(t.base)}</s> `:''}${A(t.ship)}</td></tr>
  ${t.firstOff?`<tr><td style="color:var(--ok)">First order: free shipping</td><td style="color:var(--ok)">−${A(t.firstOff)}</td></tr>`:''}
- <tr><td>Service fee ${S.fee}%</td><td>${A(t.fee)}</td></tr>${S.gst?`<tr><td>GST 10%</td><td>${A(t.gst)}</td></tr>`:''}<tr class="tot"><td>Total, delivered</td><td>${A(t.total)}</td></tr></table>
+ ${+S.fee?`<tr><td>Service fee ${S.fee}%</td><td>${A(t.fee)}</td></tr>`:''}${S.gst?`<tr><td>GST 10%</td><td>${A(t.gst)}</td></tr>`:''}<tr class="tot"><td>Total, delivered</td><td>${A(t.total)}</td></tr></table>
  ${S.free_first?`<label class="ck" style="margin-top:8px"><input type="checkbox" id="firstChk" ${firstClaim?'checked':''}><span>This is my first order (free shipping, checked against your email)</span></label>`:''}
  <div class="dep">${[S.dep1,S.dep2,S.dep3].filter(Boolean).map((x,k)=>`<span style="display:block;${k?'font-size:13px;margin-top:4px;':''}${k===2?'color:var(--mute)':''}">${esc(x).replace(/\{pct\}/g,S.deposit).replace(/\{deposit\}/g,`<b>${A(t.deposit)}</b>`).replace(/\{balance\}/g,`<b>${A(t.balance)}</b>`)}</span>`).join('')}</div>
  <button class="big" id="checkout" ${block?'disabled':''}>${block?'Remove or reduce the flagged items':pch?'Accept new prices & continue':orderRef?'Send updated bag':'Request this order'}</button>`;
@@ -806,6 +843,8 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.close!==undefined){closeD();if(d.bf===undefined)return}
  if(d.closemodal!==undefined)closeModal();
+ else if(d.babmore!==undefined){$('babStory')?.classList.remove('clip');t.remove()}
+ else if(d.babshop!==undefined){$('shopTop').scrollIntoView({behavior:'smooth',block:'start'})}
  else if(d.bf!==undefined){brandF=d.bf;colF='';if(d.close!==undefined)catF='';   // bấm brand trong hàng tab: giữ danh mục; chọn brand từ menu: xem toàn bộ brand
   if(location.hash.startsWith('#p/')||location.hash==='#moodboard'||location.hash.startsWith('#journal'))location.hash='#shop';renderShop()}
  else if(d.cf!==undefined){catF=d.cf;slvF='';renderShop()}

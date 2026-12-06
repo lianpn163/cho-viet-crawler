@@ -64,8 +64,18 @@ const CV = (() => {
     if ((D.set.rate_mode || 'auto') === 'auto' && D.rateInfo) D.set.rate = Math.round(D.rateInfo.market * (1 - (+D.set.rate_margin || 0) / 100));   // tên cũ → tên mới
     if (D.set.slogan === "Vietnam's new wave, delivered.") D.set.slogan = 'Exploring local brands from Vietnam - Emerging Fashion Capital'; D.articles = ar || []; D.kw = kw || {};
     D.byId = Object.fromEntries(D.products.map(p => [p.id, p]));
+    D.products.forEach(applyCover);
     applyCats();
     return D;
+  }
+  /* Ảnh chính: admin chọn riêng từng món (ov.cover) hoặc theo brand (ảnh thứ N, vd ảnh có người mặc).
+     p.orig giữ thứ tự gốc của brand; p.images là thứ tự đã đổi, ảnh đầu = ảnh chính. */
+  function applyCover(p) {
+    const I = p.orig || (p.orig = p.images || []);
+    const want = D.ov[p.id]?.cover, n = +(rec(p.brand).cover_n || 1);
+    let i = want ? I.indexOf(want) : -1;
+    if (i < 0 && n > 1 && I.length >= n) i = n - 1;
+    p.images = i > 0 ? [I[i], ...I.filter((_, k) => k !== i)] : I;
   }
   /* Danh mục do admin cấu hình: thứ tự, tên tiếng Anh, ẩn, danh mục tự thêm */
   function applyCats() {
@@ -91,7 +101,8 @@ const CV = (() => {
     about: 'We buy authentic pieces from independent Vietnamese fashion labels on your behalf, consolidate them in Vietnam and deliver to your door in Australia. Prices are converted at an indicative exchange rate; product images and details belong to each brand.'
   };
   const content = () => ({ ...DEFAULT_CONTENT, ...Object.fromEntries(Object.entries(D.set.content || {}).filter(([, v]) => v && (!Array.isArray(v) || v.length))) });
-  const fill = t => { const s = D.set; return String(t || '').replace(/\{eta\}/g, s.eta || '10–12 days').replace(/\{deposit\}/g, s.deposit).replace(/\{ship_flat\}/g, s.ship_flat).replace(/\{fee\}/g, s.fee)
+  const fill = t => { const s = D.set; if (!+s.fee) t = String(t || '').replace(/\s*There is a \{fee\}% service fee on the item total\./g, ' No service fee: you pay the brand\u2019s own price.');   // không thu phí dịch vụ thì đổi câu FAQ
+    return String(t || '').replace(/\{eta\}/g, s.eta || '10–12 days').replace(/\{deposit\}/g, s.deposit).replace(/\{ship_flat\}/g, s.ship_flat).replace(/\{fee\}/g, s.fee)
     .replace(/\{shipping\}/g, s.ship_mode === 'flat' ? `a flat A$${s.ship_flat} per order, anywhere in Australia` : `A$${s.ship}/kg based on the estimated parcel weight`)
     .replace(/\{first_free\}/g, s.free_first ? ', and your first order ships free' : '') };
   const catCfg = k => (D.set.cats || []).find(c => c.key === k) || {};
@@ -169,5 +180,5 @@ const CV = (() => {
     if (s.eta) out.push(`Giao tận nhà ${s.eta}`);
     return out;
   }
-  return { refreshRate, send, isLocal, DEFAULT_CONTENT, content, fill, applyCats, catEN, catHidden, CAT_EN_DEFAULT, BASE_CATS, SKIP, sleeve, L, quote, promos, esc, CATS, WEIGHT, COLOURS, D, load, aud, vnd, ago, hue, st, rec, isLive, stale, catOf, link, vopts, plain, rest, colours, slug, readMin, md, safeUrl };
+  return { applyCover, refreshRate, send, isLocal, DEFAULT_CONTENT, content, fill, applyCats, catEN, catHidden, CAT_EN_DEFAULT, BASE_CATS, SKIP, sleeve, L, quote, promos, esc, CATS, WEIGHT, COLOURS, D, load, aud, vnd, ago, hue, st, rec, isLive, stale, catOf, link, vopts, plain, rest, colours, slug, readMin, md, safeUrl };
 })();

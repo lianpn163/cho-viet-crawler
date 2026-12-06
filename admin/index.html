@@ -166,7 +166,7 @@ function boostKw(p){if(!p)return false;const kw=rec(p.brand).boost_kw;if(!kw)ret
  return String(kw).split(',').map(w=>foldA(w).trim()).filter(Boolean).some(w=>new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])').test(t))}
 const isBoostA=p=>{const o=ovOf(p);return o.boost?true:o.noboost?false:boostKw(p)};
 const pins=()=>D.products.filter(p=>ovOf(p).pin).sort((a,b)=>ovOf(a).pin-ovOf(b).pin);
-async function saveOv(mut){const ov=JSON.parse(JSON.stringify(D.ov));mut(ov);for(const k in ov){const m=ov[k];if(!m.title)delete m.title;if(!m.hidden)delete m.hidden;if(!m.pin)delete m.pin;if(!m.boost)delete m.boost;if(!m.noboost)delete m.noboost;if(!Object.keys(m).length)delete ov[k]}if(await saveFile('overrides.json',ov)){D.ov=ov;return true}return false}
+async function saveOv(mut){const ov=JSON.parse(JSON.stringify(D.ov));mut(ov);for(const k in ov){const m=ov[k];if(!m.title)delete m.title;if(!m.hidden)delete m.hidden;if(!m.pin)delete m.pin;if(!m.boost)delete m.boost;if(!m.noboost)delete m.noboost;if(!m.cover)delete m.cover;if(!Object.keys(m).length)delete ov[k]}if(await saveFile('overrides.json',ov)){D.ov=ov;return true}return false}
 const renum=ov=>{Object.entries(ov).filter(([,m])=>m.pin).sort((a,b)=>a[1].pin-b[1].pin).forEach(([,m],i)=>m.pin=i+1)};
 const setPend=(id,k,v)=>{const p=D.byId[id],o=ovOf(p),cur={category:o.category??catOf(p),title:o.title??'',hidden:!!o.hidden};pend[id]={...(pend[id]||{}),[k]:v};if(Object.entries(pend[id]).every(([kk,vv])=>cur[kk]===vv))delete pend[id]};
 /* --- danh mục --- */
@@ -261,7 +261,7 @@ function tCat(){
   <div class="note" style="margin:0">${o.pin?'📌 ':''}${isBoostA(p)?'⭐ ':''}${esc(st(p.brand).name)} · tên gốc: ${esc(p.title)} · <a href="${esc(p.url)}" target="_blank" rel="noopener">xem ↗</a></div>
   <div class="mrow" style="margin-top:6px;align-items:center"><input data-ptitle="${esc(p.id)}" value="${esc(tt)}" placeholder="Tên hiển thị (để trống = tự dịch)" style="flex:2 1 220px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card)">
   <select data-cat="${esc(p.id)}" style="flex:1 1 160px;margin:0">${CATS.map(x=>`<option${x===c?' selected':''}>${x}</option>`).join('')}</select>
-  <label style="display:flex;gap:6px;align-items:center;font-size:14px;flex:0 0 auto"><input type="checkbox" data-phide="${esc(p.id)}" ${h?'checked':''} style="width:18px;height:18px"> Ẩn</label></div></div></div>`}).join('')||'<p class="empty">Không có sản phẩm nào.</p>'}
+  <label style="display:flex;gap:6px;align-items:center;font-size:14px;flex:0 0 auto"><input type="checkbox" data-phide="${esc(p.id)}" ${h?'checked':''} style="width:18px;height:18px"> Ẩn</label>${(p.orig||p.images).length>1?`<button class="btn sm alt" data-pimg="${esc(p.id)}" style="flex:0 0 auto">${o.cover?'Ảnh chính (đã chọn)':'Ảnh chính'}</button>`:''}</div>${pimgOpen.has(p.id)?pimgStrip(p):''}</div></div>`}).join('')||'<p class="empty">Không có sản phẩm nào.</p>'}
  ${list.length>limitP?`<button class="btn alt" id="moreP" style="margin-top:10px">Xem thêm (${list.length-limitP})</button>`:''}</div>
  <div class="sticky">${bulk}<button class="btn" id="saveCats" ${n?'':'disabled'}>Lưu ${n} thay đổi</button>${n?'<button class="btn alt" id="undoP">Bỏ thay đổi</button>':''}</div>`;
 }
@@ -288,6 +288,8 @@ async function tBrand(){
   <label class="f" style="display:grid;gap:4px;font-size:14px;font-weight:600">Nền tảng<select data-bplat="${i}">${PLAT.map(([v,l])=>`<option value="${v}"${(c.platform||'')===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
   <div class="mrow" style="align-items:center;margin-top:10px"><b style="font-size:14px">Ảnh bìa trang chủ</b>${r.cover?`<img src="/${esc(r.cover)}" alt="" style="width:56px;height:70px;object-fit:cover;border-radius:4px;border:1px solid var(--line)">`:'<span class="note">chưa có, đang dùng ảnh sản phẩm</span>'}<label class="btn sm alt" style="display:grid;place-items:center;font-weight:600;cursor:pointer">${r.cover?'Đổi ảnh':'Tải ảnh'}<input type="file" accept="image/*" data-bcover="${esc(c.id)}" hidden></label>${r.cover?`<button class="btn sm alt" data-bcoverrm="${esc(c.id)}">Bỏ ảnh</button>`:''}</div>
   <label style="display:grid;gap:4px;margin-top:10px;font-size:14px;font-weight:600">⭐ Đẩy lên đầu các món có chữ (cách nhau dấu phẩy)<input data-bkw="${esc(c.id)}" value="${esc(r.boost_kw||'')}" placeholder="vd: blouse, váy, crop, bikini" style="min-height:38px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font-weight:400"><span class="note" style="font-weight:400">${(()=>{const n=D.products.filter(p=>p.brand===c.id&&isBoostA(p)).length;return n?`${n} món đang được đẩy lên. Xem và chọn thêm bằng tay ở tab Sản phẩm → lọc "⭐ Đang đẩy lên".`:'Không phân biệt hoa thường, có dấu hay không. Chọn tay từng món ở tab Sản phẩm → tick → "⭐ Đẩy lên đầu brand".'})()}</span></label>
+  ${coverBox(c.id,r)}
+  ${babBox(c.id,r)}
   <div class="chk">${VER.map(([k,l])=>`<label><input type="checkbox" data-ver="${esc(c.id)}:${k}" ${r.ver[k]?'checked':''}><span>${l}</span></label>`).join('')}
   <label><input type="checkbox" data-tr="${esc(c.id)}" ${r.translate?'checked':''}><span>Web chỉ có tiếng Việt: link sản phẩm mở qua Google Dịch sang tiếng Anh</span></label></div>
   <div class="mrow">${r.status!=='live'?`<button class="btn" data-bact="approve" data-id="${esc(c.id)}" ${ok?'':'disabled'}>Duyệt & đưa lên chợ</button>`:`<button class="btn alt" data-bact="hide" data-id="${esc(c.id)}">Tạm ẩn khỏi chợ</button>`}
@@ -333,6 +335,32 @@ function editor(){
  </form></div>`;
 }
 function syncForm(){const f=$('artForm');if(!f)return;const a=editing;a.title=f.title.value;a.tag=f.tag.value;a.date=f.date.value;a.dek=f.dek.value;if(f.body)a.body=f.body.value;a.status=f.status.value;a.brands=[...f.querySelectorAll('[name=brands]:checked')].map(x=>x.value)}
+/* --- ảnh chính của sản phẩm --- */
+const pimgOpen=new Set(),thumbS='width:64px;height:80px;object-fit:cover;border-radius:4px;display:block';
+function pimgStrip(p){const I=p.orig||p.images,cur=p.images[0],own=ovOf(p).cover;
+ return `<div class="mrow" style="margin-top:8px;align-items:flex-start;gap:6px">${I.slice(0,12).map(u=>`<button data-pcov="${esc(p.id)}" data-u="${esc(u)}" title="Đặt làm ảnh chính" style="padding:0;border:2px solid ${u===cur?'var(--ink,#111)':'transparent'};border-radius:6px;background:none;cursor:pointer"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="${thumbS}"></button>`).join('')}
+ ${own?`<button class="btn sm alt" data-pcov="${esc(p.id)}" data-u="">Bỏ chọn, theo cài đặt brand</button>`:''}</div><p class="note" style="margin:4px 0 0">Bấm vào ảnh để làm ảnh chính (ảnh viền đậm là ảnh đang hiện trên web).</p>`}
+function coverBox(id,r){const n=+(r.cover_n||1),ps=D.products.filter(p=>p.brand===id&&(p.orig||p.images).length);const pick=ps.filter(p=>p.in_stock).slice(0,10);
+ return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:600">Ảnh chính của sản phẩm
+  <select data-bcov="${esc(id)}" style="margin:0;width:auto">${[1,2,3,4,5,6].map(i=>`<option value="${i}"${i===n?' selected':''}>${i===1?'Ảnh 1 (như web brand)':'Ảnh '+i}</option>`).join('')}</select></label>
+  <div class="mrow" style="margin-top:8px;gap:6px">${pick.map(p=>`<img src="${esc(p.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer" style="${thumbS}">`).join('')}</div>
+  <p class="note" style="margin:4px 0 0">Xem trước 10 món đang bán. Đổi số đến khi phần lớn là ảnh có người mặc. Món nào chưa đúng thì chọn riêng ở mục Sản phẩm → nút “Ảnh chính”.</p></div>`}
+/* --- giới thiệu brand (hiện ở đầu trang brand) --- */
+const babOpen=new Set();
+function babBox(id,r){const I=r.about_imgs||[],inp='min-height:38px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font:inherit;font-weight:400',lab='display:grid;gap:4px;font-size:14px;font-weight:600';
+ const has=!!((r.about_story||'').trim()||(r.about_tagline||'').trim()||I.length);
+ return `<details data-babd="${esc(id)}" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"${babOpen.has(id)?' open':''}><summary style="cursor:pointer;font-weight:600;font-size:14px">Giới thiệu brand <span class="note" style="font-weight:400">${has?'· đang hiện trên trang brand':'· chưa có, trang brand chỉ hiện sản phẩm'}</span></summary>
+ <div style="display:grid;gap:10px;margin-top:10px">
+  <label style="${lab}">Câu mở đầu (tiếng Anh, 1 câu)<input data-bab="${esc(id)}" data-f="about_tagline" value="${esc(r.about_tagline||'')}" placeholder="vd: Saigon streetwear with a sense of humour." style="${inp}"></label>
+  <label style="${lab}">Câu chuyện (tiếng Anh; cách 1 dòng trống để xuống đoạn)<textarea data-bab="${esc(id)}" data-f="about_story" rows="6" placeholder="Brand ra đời thế nào, ai làm, điều gì làm họ khác biệt…" style="${inp};padding:10px;line-height:1.5">${esc(r.about_story||'')}</textarea></label>
+  <div class="two">${[['about_founded','Năm thành lập','2016'],['about_city','Thành phố','Saigon'],['about_style','Phong cách','Streetwear']].map(([f,l,ph])=>`<label style="${lab}">${l}<input data-bab="${esc(id)}" data-f="${f}" value="${esc(r[f]||'')}" placeholder="${ph}" style="${inp}"></label>`).join('')}</div>
+  <div><b style="font-size:14px">Ảnh vibe (3–6 ảnh, ảnh đầu to nhất)</b>
+   <div class="mrow" style="margin-top:6px;align-items:flex-start">${I.map((u,i)=>`<div style="display:grid;gap:4px;justify-items:center"><img src="/${esc(u)}" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:4px;border:1px solid var(--line)"><span class="mrow" style="gap:2px"><button class="btn sm alt" data-babmv="${esc(id)}" data-i="${i}" data-dir="-1" ${i?'':'disabled'} aria-label="Sang trái">←</button><button class="btn sm alt" data-babmv="${esc(id)}" data-i="${i}" data-dir="1" ${i<I.length-1?'':'disabled'} aria-label="Sang phải">→</button><button class="btn sm alt" data-babrm="${esc(id)}" data-i="${i}" aria-label="Bỏ ảnh">×</button></span></div>`).join('')}
+   ${I.length<6?`<label class="btn sm alt" style="display:grid;place-items:center;font-weight:600;cursor:pointer;width:72px;height:90px">+ Ảnh<input type="file" accept="image/*" multiple data-babimg="${esc(id)}" hidden></label>`:''}</div></div>
+  <p class="note hintp" style="margin:0">Phần này hiện ở đầu trang brand, sản phẩm nằm ngay bên dưới. Để trống hết thì trang brand chỉ hiện sản phẩm như cũ.</p>
+ </div></details>`}
+document.addEventListener('toggle',e=>{const id=e.target.dataset?.babd;if(id==null)return;e.target.open?babOpen.add(id):babOpen.delete(id)},true);
+async function saveBab(id,r,re=true){D.badm[id]=r;if(await saveFile('brands_admin.json',D.badm)){if(re)render();return true}}
 async function shrink(file,max=2400){   // giữ ảnh gốc nếu dưới 4MB (nét nhất); ảnh quá nặng mới thu nhỏ, có làm mịn để không bị răng cưa
  const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file)});
  if(file.type==='image/gif'||(file.size<4e6&&!(file.type==='image/png'&&file.size>6e5)))return url;   // ảnh chụp màn hình PNG nặng: đổi sang JPG chất lượng cao cho web nhẹ
@@ -517,7 +545,7 @@ function renderNew(){
  <h3 class="dt">Giỏ hàng (${N.items.length})</h3>
  ${N.items.map((i,k)=>`<div class="ffrow"><div><b style="font-size:14px">${esc(i.title)}</b><div class="note" style="margin:0">${esc(i.brand)} · ${esc(i.variant)} · ${vnd(i.price_vnd)}</div></div>
   <div class="mrow" style="align-items:center;gap:6px"><button class="btn alt sm" data-nfq="${k}:-1">−</button><b>${i.q}</b><button class="btn alt sm" data-nfq="${k}:1">+</button><button class="btn alt sm" data-nfdel="${k}">Bỏ</button></div></div>`).join('')||'<p class="note">Chưa có món nào.</p>'}
- ${N.items.length?`<table class="mini" style="margin-top:8px"><tr><td>Hàng</td><td>${A(T.goods)}</td></tr><tr><td>Ship</td><td>${T.firstOff?'Miễn phí (đơn đầu)':A(T.ship)}</td></tr><tr><td>Phí dịch vụ</td><td>${A(T.fee)}</td></tr><tr><td><b>Tổng</b></td><td><b>${A(T.total)}</b></td></tr><tr><td>Cọc ${D.set.deposit}%</td><td>${A(T.deposit)}</td></tr></table>`:''}
+ ${N.items.length?`<table class="mini" style="margin-top:8px"><tr><td>Hàng</td><td>${A(T.goods)}</td></tr><tr><td>Ship</td><td>${T.firstOff?'Miễn phí (đơn đầu)':A(T.ship)}</td></tr>${+D.set.fee?`<tr><td>Phí dịch vụ</td><td>${A(T.fee)}</td></tr>`:''}<tr><td><b>Tổng</b></td><td><b>${A(T.total)}</b></td></tr><tr><td>Cọc ${D.set.deposit}%</td><td>${A(T.deposit)}</td></tr></table>`:''}
  <h3 class="dt">Thêm món từ web</h3>
  <input id="nfSearch" value="${esc(N.q)}" placeholder="Tìm: tee, jacket, Dico…" style="${inp}">
  <div id="nfRes">${nfResults()}</div>
@@ -643,7 +671,7 @@ function emailText(o){
  L.push("I've checked your selected items directly with the brands, and I'm happy to confirm that **all items are available**.",'',
   '**1. ITEM AVAILABILITY**','',...ok.map(([i,k])=>`✓ ${i.brand} – ${i.title} (${i.variant}) × ${i.q} — ${A(composing.items[k].price/rate*i.q)}`));
  if(changed.length)L.push('','Please note the brand has updated the price of:',...changed.map(([i,k])=>`• ${i.title}: now ${A(composing.items[k].price/rate)} each`));
- L.push('','**2. ORDER SUMMARY**','','| Description | Amount |','|---|---:|',`| Items | ${A(t.goods)} |`,`| Shipping | ${t.firstOff?'Free (first order)':A(t.ship)} |`,`| Service fee (${S.fee}%) | ${A(t.fee)} |`);
+ L.push('','**2. ORDER SUMMARY**','','| Description | Amount |','|---|---:|',`| Items | ${A(t.goods)} |`,`| Shipping | ${t.firstOff?'Free (first order)':A(t.ship)} |`,...(+S.fee?[`| Service fee (${S.fee}%) | ${A(t.fee)} |`]:[]));
  if(S.gst)L.push(`| GST | ${A(t.gst)} |`);
  L.push(`| **Order total** | **${A(t.total)}** |`,'',
   `**3. PAYMENT – ${S.deposit}% DEPOSIT**`,'',`To proceed with your order, a ${S.deposit}% deposit of **${A(t.deposit)}** is required.`,'',
@@ -803,6 +831,10 @@ document.addEventListener('click',async e=>{
  else if(d.fadd!==undefined){draftC.faq.push(['New question','Answer']);render()}
  else if(d.fdel!==undefined){draftC.faq.splice(+d.fdel,1);render()}
  else if(d.fup!==undefined||d.fdown!==undefined){const i=+(d.fup??d.fdown),j=d.fup!==undefined?i-1:i+1,f=draftC.faq;[f[i],f[j]]=[f[j],f[i]];render()}
+ else if(d.pimg){pimgOpen.has(d.pimg)?pimgOpen.delete(d.pimg):pimgOpen.add(d.pimg);render()}
+ else if(d.pcov!==undefined){const p=D.byId[d.pcov];if(await saveOv(ov=>{const m=ov[d.pcov]||(ov[d.pcov]={});if(d.u)m.cover=d.u;else delete m.cover})){CV.applyCover(p);toast('Đã đổi ảnh chính');render()}}
+ else if(d.babmv){const r=rec(d.babmv),I=[...(r.about_imgs||[])],i=+d.i,j=i+ +d.dir;if(j<0||j>=I.length)return;[I[i],I[j]]=[I[j],I[i]];r.about_imgs=I;await saveBab(d.babmv,r)}
+ else if(d.babrm){const r=rec(d.babrm),I=(r.about_imgs||[]).filter((_,i)=>i!==+d.i);if(I.length)r.about_imgs=I;else delete r.about_imgs;await saveBab(d.babrm,r)}
  else if(d.bcoverrm){const r=rec(d.bcoverrm);delete r.cover;D.badm[d.bcoverrm]=r;if(await saveFile('brands_admin.json',D.badm))render()}
  else if(d.hrm!==undefined){const [k,i]=d.hrm.split(',');if(!confirm('Bỏ khỏi trang chủ?'))return;await saveHero(k,heroList(k).filter((_,j)=>j!==+i))}
  else if(d.hmv){const [k,a,b]=d.hmv.split(','),i=+a,L=heroList(k),j=i+(+b);[L[i],L[j]]=[L[j],L[i]];await saveHero(k,L)}
@@ -932,6 +964,9 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
    L.push({src:r.j.path,credit:m&&/[._]/.test(m[1])?m[1]:'',...dim})}
   await saveHero('clips',L);toast('Đã thêm clip. Nhớ ghi nguồn cho clip của brand nhé.',5000)}
  else if(d.bcover&&t.files[0]){const p=await upload(t.files[0]);if(p){const r=rec(d.bcover);r.cover=p;D.badm[d.bcover]=r;if(await saveFile('brands_admin.json',D.badm))render()}}
+ else if(d.bcov){const r=rec(d.bcov),v=+t.value;if(v>1)r.cover_n=v;else delete r.cover_n;D.badm[d.bcov]=r;D.products.filter(p=>p.brand===d.bcov).forEach(CV.applyCover);if(await saveFile('brands_admin.json',D.badm)){toast('Đã lưu');render()}}
+ else if(d.bab){const r=rec(d.bab),v=t.value.replace(/\r/g,'').trim();if(v)r[d.f]=v;else delete r[d.f];if(await saveBab(d.bab,r,false))toast('Đã lưu')}
+ else if(d.babimg&&t.files.length){const r=rec(d.babimg),I=[...(r.about_imgs||[])];for(const f of [...t.files].slice(0,6-I.length)){const p=await upload(f,2400);if(p)I.push(p)}r.about_imgs=I;await saveBab(d.babimg,r)}
  else if(d.bkw){const r=rec(d.bkw);r.boost_kw=t.value.split(',').map(x=>x.trim()).filter(Boolean).join(', ');D.badm[d.bkw]=r;if(await saveFile('brands_admin.json',D.badm)){toast('Đã lưu');render()}}
  else if(d.ig){const r=rec(d.ig);r.instagram=t.value.trim().replace(/^@/,'');D.badm[d.ig]=r;await saveFile('brands_admin.json',D.badm)}
  else if(d.igbrand!==undefined){const L=(D.insta||[]).map((x,i)=>i===+d.igbrand?{...x,brand:t.value}:x);if(await saveFile('insta.json',L)){D.insta=L;toast('Đã lưu')}}
