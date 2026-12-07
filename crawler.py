@@ -222,6 +222,109 @@ def crawl_shopify(brand, domain):
     return out[:MAX_PRODUCTS], 0
 
 
+# ---------- WooCommerce (WordPress), vd FNOS ----------
+# Đọc Store API công khai: danh sách sản phẩm + danh sách biến thể (size) kèm tồn kho.
+# Giá có thể là USD (web bán quốc tế): đổi sang VND theo tỷ giá thị trường để cả web dùng chung một đơn vị.
+_FX = {}
+
+
+def to_vnd_rate(code):
+    code = (code or "VND").upper()
+    if code == "VND":
+        return 1.0
+    if code not in _FX:
+        rate = 0.0
+        for url, pick in ((f"https://open.er-api.com/v6/latest/{code}", lambda j: j["rates"]["VND"]),
+                          (f"https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/{code.lower()}.json",
+                           lambda j: j[code.lower()]["vnd"])):
+            r = get(url)
+            try:
+                rate = float(pick(r.json()))
+                if rate > 0:
+                    break
+            except Exception:
+                rate = 0.0
+        if not rate:
+            raise RuntimeError(f"Không lấy được tỷ giá {code}→VND")
+        _FX[code] = rate
+    return _FX[code]
+
+
+def woo_money(prices, key):
+    """Giá Store API: chuỗi theo đơn vị nhỏ nhất (vd "9900" + minor_unit 2 = 99.00 USD) -> VND, làm tròn nghìn."""
+    raw = (prices or {}).get(key)
+    if raw in (None, ""):
+        return 0
+    v = float(raw) / 10 ** int(prices.get("currency_minor_unit") or 0) * to_vnd_rate(prices.get("currency_code"))
+    return int(round(v / 1000.0)) * 1000
+
+
+def woo_pages(domain, extra):
+    out, page = [], 1
+    while len(out) < MAX_PRODUCTS * 6:
+        r = get(f"https://{domain}/wp-json/wc/store/v1/products?per_page=100&page={page}{extra}")
+        if r is None or r.status_code != 200:
+            if page == 1:
+                return None
+            break
+        try:
+            items = r.json()
+        except ValueError:
+            break
+        if not isinstance(items, list) or not items:
+            break
+        out += items
+        if len(items) < 100:
+            break
+        page += 1
+        pause()
+    return out
+
+
+def crawl_woocommerce(brand, domain):
+    import html as _html
+    items = woo_pages(domain, "&orderby=popularity&order=desc")
+    if not items:
+        raise RuntimeError("Không đọc được danh sách sản phẩm WooCommerce (/wp-json/wc/store/v1/products)")
+    by_parent = {}
+    for v in woo_pages(domain, "&type=variation") or []:
+        by_parent.setdefault(v.get("parent"), []).append(v)
+    out = []
+    for p in items:
+        if p.get("type") not in ("simple", "variable") or p.get("is_password_protected") or not p.get("images"):
+            continue
+        pr = p.get("prices") or {}
+        attrs = [a.get("name", "") for a in p.get("attributes") or [] if a.get("has_variations")]
+        vs = []
+        for v in sorted(by_parent.get(p["id"], []), key=lambda v: v.get("id", 0)):
+            opts = [x.split(":", 1)[-1].strip() for x in (v.get("variation") or "").split(",") if x.strip()]
+            vp = v.get("prices") or pr
+            vs.append({"name": " / ".join(opts) or "Mặc định", "options": opts, "grams": 0,
+                       "price": woo_money(vp, "price"),
+                       "compare_at": woo_money(vp, "regular_price") if v.get("on_sale") else 0,
+                       "available": bool(v.get("is_in_stock") and v.get("is_purchasable", True)),
+                       "qty": (v.get("add_to_cart") or {}).get("maximum")})
+        if not vs:
+            vs = [{"name": "Mặc định", "options": [], "grams": 0, "price": woo_money(pr, "price"),
+                   "compare_at": woo_money(pr, "regular_price") if p.get("on_sale") else 0,
+                   "available": bool(p.get("is_in_stock") and p.get("is_purchasable", True)),
+                   "qty": (p.get("add_to_cart") or {}).get("maximum")}]
+        title = _html.unescape(p.get("name") or "")
+        title = re.sub(r"^\W*fnos\W*[–-]\s*", "", title, flags=re.I) if brand.startswith("fnos") else title
+        cats = [_html.unescape(c.get("name", "")) for c in p.get("categories") or []]
+        prod = make_product(brand, domain, p.get("slug") or str(p["id"]), title, "",
+                            cats + [_html.unescape(t.get("name", "")) for t in p.get("tags") or []],
+                            [i.get("src", "") for i in p.get("images") or []], vs, attrs or (["Size"] if len(vs) > 1 else []))
+        prod["url"] = p.get("permalink") or prod["url"]
+        if (pr.get("currency_code") or "VND").upper() != "VND":
+            prod["src_currency"] = pr["currency_code"].upper()
+            prod["src_price"] = round(float(pr.get("price") or 0) / 10 ** int(pr.get("currency_minor_unit") or 0), 2)
+        out.append(prod)
+        if len(out) >= MAX_PRODUCTS:
+            break
+    return out, 0
+
+
 # ---------- Haravan ----------
 HANDLE_RE = re.compile(r"/products/([a-z0-9][a-z0-9\-]*)(?=[\"'?#/\s<]|$)")
 
@@ -530,6 +633,8 @@ def detect_platform(domain):
         except ValueError:
             pass
     r = get(f"https://{domain}/")
+    if r is not None and ("woocommerce" in r.text.lower() or "/wp-json/" in r.text):
+        return "woocommerce"     # kiểm tra trước Haravan: web chuyển từ Haravan sang vẫn còn ảnh hstatic.net
     if r is not None and ("hstatic.net" in r.text or "haravan" in r.text.lower()):
         return "haravan"
     return "jsonld"   # web tự làm: thử đọc dữ liệu công khai
@@ -661,6 +766,8 @@ def run(only=None):
                 items, fails = crawl_shopify(bid, domain)
             elif plat == "haravan":
                 items, fails = crawl_haravan(bid, domain)
+            elif plat == "woocommerce":
+                items, fails = crawl_woocommerce(bid, domain)
             elif plat == "jsonld":
                 items, fails = crawl_jsonld(bid, domain)
             else:

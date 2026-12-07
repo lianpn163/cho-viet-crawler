@@ -91,7 +91,8 @@
    "web": 1,
    "ig": 1,
    "biz": 1
-  }
+  },
+  "cover": "data/admin/media/20261207-1f21adb9.jpg"
  },
  "dapperandmore": {
   "status": "live",
@@ -106,10 +107,15 @@
   "cover": "data/admin/media/20261207-e8404ecd.jpg"
  },
  "fnosofficial": {
-  "status": "review",
+  "status": "live",
   "instagram": "fnos.official",
   "translate": false,
-  "verified_at": "",
-  "ver": {}
+  "verified_at": "2026-12-07T08:42:16.342Z",
+  "ver": {
+   "web": 1,
+   "ig": 1,
+   "biz": 1
+  },
+  "cover": "data/admin/media/20261207-90ed3207.jpg"
  }
 }

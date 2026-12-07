@@ -323,3 +323,36 @@ def test_haravan_reads_extra_collections(monkeypatch, tmp_path):
     products, status, review = crawler.run()
     titles = sorted(p["title"] for p in products)
     assert len(titles) == 2 and any("Silver Logo" in x for x in titles)
+
+
+def test_woocommerce_usd_store(monkeypatch, tmp_path):
+    """FNOS: web WordPress/WooCommerce bán bằng USD, còn sót ảnh hstatic.net từ thời Haravan."""
+    setup(monkeypatch, tmp_path, [{"id": "fnosofficial", "name": "FNOS", "domain": "fnosofficial.com", "platform": ""}])
+    usd = {"currency_code": "USD", "currency_minor_unit": 2}
+    hoodie = {"id": 6380, "slug": "hdw10-1", "type": "variable", "name": "FNOS &#8211; HDW10 WASHED BASIC HOODIE &#8211; BLACK BROWN",
+              "permalink": "https://fnosofficial.com/product/hdw10-1/", "prices": dict(usd, price="9900", regular_price="9900"),
+              "on_sale": False, "is_in_stock": True, "is_purchasable": True, "categories": [{"name": "SS26 DROP 6"}], "tags": [],
+              "images": [{"src": "https://fnosofficial.com/wp-content/uploads/a.jpg"}],
+              "attributes": [{"name": "Tiêu đề", "has_variations": True}]}
+    test = {"id": 6304, "slug": "test-pay", "type": "simple", "name": "TEST PAY 1 USD", "prices": dict(usd, price="100"),
+            "is_in_stock": True, "images": []}
+    var = lambda i, size, ok: {"id": i, "parent": 6380, "type": "variation", "variation": f"Tiêu đề: {size}",
+                               "prices": dict(usd, price="9900", regular_price="9900"), "is_in_stock": ok,
+                               "is_purchasable": True, "add_to_cart": {"maximum": 5 if ok else 0}}
+    api = "https://fnosofficial.com/wp-json/wc/store/v1/products?per_page=100&page=1"
+    routes = {
+        "https://fnosofficial.com/products.json?limit=1": Resp(404, ""),
+        "https://fnosofficial.com/": Resp(200, '<meta name="generator" content="WooCommerce 11.1.0"><img src="//cdn.hstatic.net/x.jpg">'),
+        api + "&orderby=popularity&order=desc": Resp(200, [hoodie, test]),
+        api + "&type=variation": Resp(200, [var(6382, "S", True), var(6384, "L", False)]),
+        "https://open.er-api.com/v6/latest/USD": Resp(200, {"rates": {"VND": 26000}}),
+    }
+    monkeypatch.setattr(crawler, "get", lambda url: routes.get(url, Resp(404, "")))
+    crawler._FX.clear()
+    products, status, review = crawler.run()
+    assert status[0]["platform"] == "woocommerce" and len(products) == 1
+    p = products[0]
+    assert p["title"].startswith("HDW10") and p["url"].endswith("/product/hdw10-1/")
+    assert p["price"] == 2_574_000 and p["src_currency"] == "USD" and p["src_price"] == 99.0
+    assert [v["options"] for v in p["variants"]] == [["S"], ["L"]] and p["in_stock"]
+    assert [v["available"] for v in p["variants"]] == [True, False]
