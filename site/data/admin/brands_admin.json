@@ -81,5 +81,35 @@
    "biz": 1
   },
   "cover": "data/admin/media/20261128-c133bedb.webp"
+ },
+ "bunnyhill": {
+  "status": "live",
+  "instagram": "bunnyhillconcept",
+  "translate": false,
+  "verified_at": "2026-12-06T14:25:50.524Z",
+  "ver": {
+   "web": 1,
+   "ig": 1,
+   "biz": 1
+  }
+ },
+ "dapperandmore": {
+  "status": "live",
+  "instagram": "dapperandmore",
+  "translate": false,
+  "verified_at": "2026-12-06T14:31:43.791Z",
+  "ver": {
+   "web": 1,
+   "ig": 1,
+   "biz": 1
+  },
+  "cover": "data/admin/media/20261207-e8404ecd.jpg"
+ },
+ "fnosofficial": {
+  "status": "review",
+  "instagram": "fnos.official",
+  "translate": false,
+  "verified_at": "",
+  "ver": {}
  }
 }
