@@ -99,17 +99,18 @@ LEGACY = {"Balo": "Túi", "Túi & ví": "Túi", "Áo khoác & hoodie": "Áo kho�
 CUSTOM = []       # từ khoá admin tự thêm: [(danh mục, [từ khoá])], ưu tiên trước bộ có sẵn
 UNSURE = {}       # từ khoá chưa rõ danh mục -> {"count", "samples"}
 STOP = set("the and with for new set ver pack mini basic oversize oversized boxy regular fit slim relaxed logo print graphic "
-           "black white grey gray blue navy red pink brown beige cream green olive yellow orange purple size free".split())
+           "black white grey gray blue navy red pink brown beige cream green olive yellow orange purple size free "
+           "đen trắng xám xanh đỏ hồng nâu vàng tím cam kem ngà rêu nhạt đậm mint sọc kẻ caro chấm bi màu".split())
 
 
-def note_unsure(title, brand_words=()):
+def note_unsure(title, brand_words=(), url="", brand=""):
     for w in re.findall(r"[^\W\d_][\w'-]{2,}", (title or "").lower()):
         if w in STOP or w in brand_words:
             continue
         u = UNSURE.setdefault(w, {"count": 0, "samples": []})
         u["count"] += 1
         if len(u["samples"]) < 3:
-            u["samples"].append(title)
+            u["samples"].append({"t": title, "u": url, "b": brand})
 
 
 # từ chỉ chất liệu/kiểu dệt: chỉ dùng khi tên không có từ nào nói rõ loại áo/quần
@@ -811,7 +812,7 @@ def run(only=None):
             bw = set(b["name"].lower().split()) | {domain.split(".")[0]}
             for p in items:
                 if p["category"] == "Khác" and not p.get("category_locked"):
-                    note_unsure(p["title"], bw)
+                    note_unsure(p["title"], bw, p["url"], bid)
             products += items
             st.update(ok=True, last_ok=now_iso(), products=len(items), read=total_read, failed=fails,
                       bad=sum(1 for p in items if not p["sellable"]),
@@ -848,7 +849,7 @@ def run(only=None):
     if unsure:
         print("\nTừ khoá chưa rõ danh mục (vào admin → Danh mục để gán):")
         for u in unsure[:15]:
-            print(f"  · {u['word']} ({u['count']} sp) — vd: {u['samples'][0][:60]}")
+            print(f"  · {u['word']} ({u['count']} sp) — vd: {u['samples'][0]['t'][:60]}")
     wf = Path(os.environ.get("WARNINGS_FILE") or ROOT / "private" / "warnings.json")
     wf.parent.mkdir(parents=True, exist_ok=True)
     save(wf, {"generated_at": now_iso(), "items": WARN, "keywords": unsure})

@@ -232,7 +232,8 @@ function tCat(){
  const left=D.products.filter(p=>catOf(p)==='Khác'&&!D.ov[p.id]?.category).length,hid=D.products.filter(p=>ovOf(p).hidden).length;
  const kws=kwList.filter(k=>!D.kw[k.word]),nk=Object.keys(pendKw).length;
  const kwPanel=!kws.length&&!nk?'':`<div class="panel"><h3>Từ khoá chưa rõ danh mục</h3><p class="note">Lấy từ tên các sản phẩm đang ở "Khác" trong lần đồng bộ gần nhất. Gán một từ khoá là mọi sản phẩm có từ đó tự vào đúng danh mục, cả bây giờ lẫn các lần sau.</p>
- ${kws.length?kws.map(k=>`<div class="crow" style="grid-template-columns:1fr"><div><b>${esc(k.word)}</b> <span class="note">${k.count} sản phẩm · vd: ${esc(k.samples.slice(0,2).join(' | '))}</span>
+ ${kws.length?kws.map(k=>`<div class="crow" style="grid-template-columns:1fr"><div><b>${esc(k.word)}</b> <span class="note">${k.count} sản phẩm</span>
+  <span style="display:flex;flex-direction:column;gap:2px;margin:4px 0 6px">${(k.samples||[]).slice(0,3).map(kwSample).join('')}</span>
   <select data-kw="${esc(k.word)}"><option value="">Chưa gán</option>${CATS.map(c=>`<option${pendKw[k.word]===c?' selected':''}>${c}</option>`).join('')}<option value="${SKIP}"${pendKw[k.word]===SKIP?' selected':''}>Không bán (ẩn khỏi sàn)</option></select></div></div>`).join(''):'<p class="note">Không có từ khoá nào cần gán.</p>'}
  ${Object.keys(D.kw).length?`<p class="note" style="margin-top:12px">Đã gán: ${Object.entries(D.kw).map(([k,c])=>`<span class="tag" style="margin:2px">${esc(k)} → ${esc(c)} <button class="btn sm alt" style="min-height:22px;padding:0 6px" data-delkw="${esc(k)}" aria-label="Bỏ">×</button></span>`).join(' ')}</p>`:''}
  ${nk?`<button class="btn" id="saveKw" style="margin-top:10px">Lưu ${nk} từ khoá</button>`:''}</div>`;
@@ -335,6 +336,9 @@ function editor(){
  </form></div>`;
 }
 function syncForm(){const f=$('artForm');if(!f)return;const a=editing;a.title=f.title.value;a.tag=f.tag.value;a.date=f.date.value;a.dek=f.dek.value;if(f.body)a.body=f.body.value;a.status=f.status.value;a.brands=[...f.querySelectorAll('[name=brands]:checked')].map(x=>x.value)}
+/* ví dụ của từ khoá chưa rõ: hiện tên brand + link mở trang sản phẩm trên web brand */
+function kwSample(x){const t=typeof x==='string'?x:x.t,p=(x&&x.u&&{url:x.u,brand:x.b})||D.products.find(p=>p.title===t)||{},b=p.brand?st(p.brand).name:'';
+ return `<span class="note" style="font-size:14px">${b?`<b style="color:var(--ink,#111)">${esc(b)}</b> · `:''}${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(t)} ↗</a>`:esc(t)}</span>`}
 /* --- ảnh chính của sản phẩm --- */
 const pimgOpen=new Set(),thumbS='width:64px;height:80px;object-fit:cover;border-radius:4px;display:block';
 function pimgStrip(p){const I=p.orig||p.images,cur=p.images[0],own=ovOf(p).cover;
