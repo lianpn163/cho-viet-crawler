@@ -478,7 +478,9 @@ function isBoost(p){const o=D.ov[p.id];if(o?.boost)return true;if(o?.noboost)ret
 function interleave(list){const g={};list.forEach(p=>(g[p.brand]=g[p.brand]||[]).push(p));const qs=Object.values(g),out=[];
  for(let i=0;out.length<list.length;i++)qs.forEach(q=>{if(q[i])out.push(q[i])});return out}
 function score(p,q){const t=T(p).toLowerCase();return t.startsWith(q)?3:new RegExp('(^|\\s)'+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t)?2:1}
-let catF='',slvF='',shown=24,inBrand=false;const PAGE=24;
+let catF='',slvF='',newF=false,shown=24,inBrand=false;
+// hàng mới: brand mới đăng trong 30 ngày (Shopify có ngày đăng) hoặc VieBuy mới thấy trong 30 ngày
+const NEW_DAYS=30,isFresh=p=>[p.first_seen,p.created].some(d=>d&&d>'2000'&&Date.now()-new Date(d)<NEW_DAYS*864e5),newKey=p=>[p.first_seen,p.created].filter(d=>d&&d>'2000').sort().pop()||'';const PAGE=24;
 function renderAbout(){
  const el=$('bAbout');if(!el)return;const r=inBrand&&brandF?rec(brandF):{};
  const imgs=(r.about_imgs||[]).map(safeUrl).filter(u=>u!=='#'),story=(r.about_story||'').trim(),tag=(r.about_tagline||'').trim();
@@ -504,16 +506,18 @@ function renderShop(keep){
  const scope=all.filter(p=>!brandF||p.brand===brandF);
  const cats=[...new Set(scope.map(catOf))].sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));
  if(catF&&catF!=='sale'&&!cats.includes(catF))catF='';
- const catBtns=`<button class="${catF?'':'on'}" data-cf="">All items</button>${scope.some(p=>p.compare_at)?`<button class="${catF==='sale'?'on':''}" data-cf="sale">Sale</button>`:''}`+cats.map(c=>`<button class="${catF===c?'on':''}" data-cf="${esc(c)}">${esc(catEN(c))}</button>`).join('');
+ const hasNew=scope.some(isFresh);if(!hasNew)newF=false;
+ const newBtn=hasNew?`<button class="${newF?'on':''}" data-nf aria-pressed="${newF}">New in</button><span style="flex:none;width:1px;background:var(--line);margin:10px 0"></span>`:'';
+ const catBtns=newBtn+`<button class="${catF?'':'on'}" data-cf="">All items</button>${scope.some(p=>p.compare_at)?`<button class="${catF==='sale'?'on':''}" data-cf="sale">Sale</button>`:''}`+cats.map(c=>`<button class="${catF===c?'on':''}" data-cf="${esc(c)}">${esc(catEN(c))}</button>`).join('');
  $('fcats').innerHTML=catBtns;
- $('cats').innerHTML=`<button class="${catF?'':'on'}" data-cf="">All items</button>${scope.some(p=>p.compare_at)?`<button class="${catF==='sale'?'on':''}" data-cf="sale">Sale</button>`:''}`+cats.map(c=>`<button class="${catF===c?'on':''}" data-cf="${esc(c)}">${esc(catEN(c))}</button>`).join('')
+ $('cats').innerHTML=newBtn+`<button class="${catF?'':'on'}" data-cf="">All items</button>${scope.some(p=>p.compare_at)?`<button class="${catF==='sale'?'on':''}" data-cf="sale">Sale</button>`:''}`+cats.map(c=>`<button class="${catF===c?'on':''}" data-cf="${esc(c)}">${esc(catEN(c))}</button>`).join('')
   +(catF==='Áo thun & polo'?`<span style="flex:none;width:1px;background:var(--line);margin:10px 0"></span>`+[['','All sleeves'],['short','Short sleeve'],['long','Long sleeve']].map(([v,l])=>`<button class="${slvF===v?'on':''}" data-slv="${v}">${l}</button>`).join(''):'');
  const cols=COLOURS.filter(([n])=>scope.some(p=>colours(p).includes(n)));
  if(colF&&!cols.some(([n])=>n===colF))colF='';
  $('col').innerHTML='<option value="">All</option>'+cols.map(([n])=>`<option value="${esc(n)}"${colF===n?' selected':''}>${esc(COL_EN[n]||n)}</option>`).join('');
  const q=$('q').value.trim().toLowerCase(),so=$('sort').value,inOnly=$('instock').checked;
- let list=scope.filter(p=>(!catF||(catF==='sale'?p.compare_at:catOf(p)===catF))&&(catF!=='Áo thun & polo'||!slvF||sleeve(p)===slvF)&&(!colF||colours(p).includes(colF))&&(!inOnly||p.in_stock)&&(!q||(p.title+' '+T(p)+' '+st(p.brand).name+' '+catEN(catOf(p))).toLowerCase().includes(q)));
- if(so==='new')list.sort((a,b)=>(b.created||'').localeCompare(a.created||''));
+ let list=scope.filter(p=>(!catF||(catF==='sale'?p.compare_at:catOf(p)===catF))&&(catF!=='Áo thun & polo'||!slvF||sleeve(p)===slvF)&&(!colF||colours(p).includes(colF))&&(!newF||isFresh(p))&&(!inOnly||p.in_stock)&&(!q||(p.title+' '+T(p)+' '+st(p.brand).name+' '+catEN(catOf(p))).toLowerCase().includes(q)));
+ if(so==='new'||(newF&&so==='rel'&&!q))list.sort((a,b)=>newKey(b).localeCompare(newKey(a)));
  else if(so==='asc')list.sort((a,b)=>a.price-b.price);
  else if(so==='desc')list.sort((a,b)=>b.price-a.price);
  else if(q)list=list.map((p,i)=>[p,score(p,q),i]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>x[0]);
@@ -523,9 +527,9 @@ function renderShop(keep){
   const up=rest.filter(isBoost),others=rest.filter(p=>!isBoost(p));
   list=[...pinned,...interleave(up.sort((a,b)=>(b.in_stock-a.in_stock))),...others.filter(isNew).sort((a,b)=>b.first_seen.localeCompare(a.first_seen)),...interleave(others.filter(p=>!isNew(p)).sort((a,b)=>(b.in_stock-a.in_stock)))]}
  list=[...list.filter(p=>p.in_stock),...list.filter(p=>!p.in_stock)];   // hết hàng luôn xếp cuối, mọi kiểu sắp xếp
- $('pageTitle').textContent=catF==='sale'?'Sale':catF?(catF==='Áo thun & polo'&&slvF?(slvF==='long'?'Long sleeve tees':'Short sleeve tees'):catEN(catF)):brandF?st(brandF).name:'All items';
+ $('pageTitle').textContent=(newF?'New in · ':'')+(catF==='sale'?'Sale':catF?(catF==='Áo thun & polo'&&slvF?(slvF==='long'?'Long sleeve tees':'Short sleeve tees'):catEN(catF)):brandF?st(brandF).name:'All items');
  $('count').textContent='';   // không hiện số lượng sản phẩm
- {const n=[catF,colF,$('instock').checked,$('q').value.trim(),$('sort').value!=='rel'].filter(Boolean).length;$('fcount').textContent=n?` (${n})`:''}
+ {const n=[newF,catF,colF,$('instock').checked,$('q').value.trim(),$('sort').value!=='rel'].filter(Boolean).length;$('fcount').textContent=n?` (${n})`:''}
  $('grid').classList.toggle('g1',gview===1);document.querySelectorAll('[data-gv]').forEach(b=>b.classList.toggle('on',+b.dataset.gv===gview));
  $('grid').innerHTML=list.length?list.slice(0,shown).map(card).join(''):`<p class="empty">${!live.length?'Brands are coming soon.':'No products match these filters.'}</p>`;
  const left=list.length-Math.min(shown,list.length);
@@ -583,7 +587,7 @@ function refreshPick(pid){if(qaPid===pid&&$('qaD').classList.contains('on'))rend
 function renderMenu(){$('menuName').textContent=D.set.site_name||'VieBuy';
  const live=D.status.filter(b=>isLive(b.id)),cats=[...new Set(D.products.filter(p=>live.some(b=>b.id===p.brand)).map(catOf))].filter(c=>c!==SKIP&&!CV.catHidden(c)).sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));
  $('menuBody').innerHTML=`<nav class="mnav"><a href="#" data-close>Home</a><a href="#shop" data-close>Shop all</a><a href="#moodboard" data-close>Moodboard</a>${pubs().length?'<a href="#journal" data-close>Journal</a>':''}</nav>
- <p class="mh">Categories</p><div class="mlist">${cats.map(c=>`<button data-mcat="${esc(c)}">${esc(catEN(c))}</button>`).join('')}</div>
+ <p class="mh">Categories</p><div class="mlist"><button data-mnew>New in</button>${cats.map(c=>`<button data-mcat="${esc(c)}">${esc(catEN(c))}</button>`).join('')}</div>
  <p class="mh">Brands</p><div class="mlist">${live.map(b=>`<a href="#brand/${encodeURIComponent(b.id)}" data-close>${esc(b.name)}</a>`).join('')}</div><div class="mlist" style="margin-top:14px"><button data-inq>Can’t find it? Send a product request</button></div>
  <p class="mrate">${$('hdRate').innerHTML}</p>`}
 function redrawCard(pid){refreshPick(pid)}
@@ -849,6 +853,8 @@ document.addEventListener('click',e=>{
  else if(d.bf!==undefined){brandF=d.bf;colF='';if(d.close!==undefined)catF='';   // bấm brand trong hàng tab: giữ danh mục; chọn brand từ menu: xem toàn bộ brand
   if(location.hash.startsWith('#p/')||location.hash==='#moodboard'||location.hash.startsWith('#journal'))location.hash='#shop';renderShop()}
  else if(d.cf!==undefined){catF=d.cf;slvF='';renderShop()}
+ else if(d.nf!==undefined){newF=!newF;renderShop()}
+ else if(d.mnew!==undefined){closeD();newF=true;catF='';slvF='';brandF='';colF='';location.hash='#shop';renderShop();scrollTo(0,0)}
  else if(d.slv!==undefined){slvF=d.slv;renderShop()}
  else if(t.id==='loadMore'){shown+=PAGE;renderShop(true)}
  else if(t.id==='howBtn')$('process').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -860,8 +866,8 @@ document.addEventListener('click',e=>{
  else if(d.gv){gview=+d.gv;try{localStorage.setItem('vb_gv',gview)}catch(x){}renderShop(true)}
  else if(t.id==='filterBtn'||t.id==='catBtn')openD('filterD');
  else if(t.id==='openMenu'){renderMenu();openD('menuD')}
- else if(d.mcat){closeD();catF=d.mcat;slvF='';brandF='';colF='';location.hash='#shop';renderShop();scrollTo(0,0)}
- else if(t.id==='fReset'){catF='';colF='';slvF='';$('instock').checked=false;$('q').value='';$('sort').value='rel';renderShop()}
+ else if(d.mcat){closeD();catF=d.mcat;slvF='';newF=false;brandF='';colF='';location.hash='#shop';renderShop();scrollTo(0,0)}
+ else if(t.id==='fReset'){catF='';colF='';slvF='';newF=false;$('instock').checked=false;$('q').value='';$('sort').value='rel';renderShop()}
  else if(d.grp){const s=sel[d.grp]||{};sel[d.grp]=s.g===d.g?{}:{g:d.g};redrawCard(d.grp)}
  else if(d.pick){sel[d.pick]={vi:+d.vi};redrawCard(d.pick)}
  else if(d.add)addToCart(d.add);
