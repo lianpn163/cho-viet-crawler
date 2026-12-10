@@ -811,7 +811,7 @@ function renderHome(){
 let inqPh=[];
 async function inqShrink(file,max,q){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
  const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}finally{URL.revokeObjectURL(url)}}
-function renderInqPh(){$('inqPh').innerHTML=inqPh.map((x,i)=>`<div class="ph"><img src="${x.thumb}" alt="Photo ${i+1}"><button type="button" data-inqrm="${i}" aria-label="Remove photo">×</button></div>`).join('')+(inqPh.length<3?`<label>+ Add photo<input type="file" accept="image/*" id="inqFile" multiple hidden></label>`:'')}
+function renderInqPh(){$('inqPh').innerHTML=inqPh.map((x,i)=>`<div class="ph"><img src="${x.thumb}" alt="Photo ${i+1}"><button type="button" data-inqrm="${i}" aria-label="Remove photo">×</button></div>`).join('')+(inqPh.length<3?`<label>+ Add photo<input type="file" accept="image/*,.avif" id="inqFile" multiple hidden></label>`:'')}
 function openInq(){
  inqPh=[];const live=D.status.filter(b=>isLive(b.id));
  $('inqBody').innerHTML=`<p style="margin:0 0 16px;color:var(--mute);font-size:14px">Found something from a Vietnamese brand that isn’t on our site? Send a screenshot and where you saw it. We’ll check stock and price with the brand and email you within 24 hours. No payment needed.</p>

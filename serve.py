@@ -13,6 +13,7 @@ import getpass
 import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -43,6 +44,7 @@ MEDIA = ADMIN / "media"
 SAVABLE = {"manual.json", "overrides.json", "clips.json", "insta.json", "brands_admin.json", "settings.json", "articles.json", "keywords.json"}
 PRIVATE_SAVABLE = {"payment.json", "remote.json", "qr.json", "scans.json"}   # thông tin chuyển khoản: chỉ admin đọc được, không bao giờ lên web
 ORDER_STATUS = {"new", "awaiting_deposit", "deposit_paid", "ordered", "awaiting_balance", "shipped", "done", "cancelled"}
+mimetypes.add_type("image/avif", ".avif")
 IMG_MAGIC = {b"\xff\xd8\xff": "jpg", b"\x89PNG": "png", b"RIFF": "webp", b"GIF8": "gif"}
 PORT = int(os.environ.get("PORT", "8000"))
 HOST = os.environ.get("HOST", "127.0.0.1")
@@ -483,8 +485,10 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError, TypeError):
                 return self.reply(400, {"error": "Ảnh không đọc được"})
             ext = next((e for m, e in IMG_MAGIC.items() if raw.startswith(m)), None)
+            if not ext and raw[4:8] == b"ftyp" and raw[8:12] in (b"avif", b"avis"):
+                ext = "avif"     # AVIF (thường do trình duyệt đã đổi sang JPG; đây là dự phòng khi máy không đọc được AVIF)
             if not ext or len(raw) > 8_000_000:
-                return self.reply(400, {"error": "Chỉ nhận ảnh JPG, PNG, WEBP, GIF dưới 8MB"})
+                return self.reply(400, {"error": "Chỉ nhận ảnh JPG, PNG, WEBP, GIF, AVIF dưới 8MB"})
             MEDIA.mkdir(parents=True, exist_ok=True)
             name = f"{dt.datetime.now():%Y%m%d}-{secrets.token_hex(4)}.{ext}"
             (MEDIA / name).write_bytes(raw)
