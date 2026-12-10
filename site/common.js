@@ -51,8 +51,8 @@ const CV = (() => {
     return D.set.rate !== before;
   }
   async function load(base = '') {
-    const files = ['data/products.json', 'data/status.json', 'data/admin/overrides.json', 'data/admin/clips.json', 'data/admin/brands_admin.json', 'data/admin/settings.json', 'data/admin/articles.json', 'data/admin/keywords.json', 'data/rate.json', 'data/admin/insta.json'];
-    const [pd, sd, ov, cl, ba, se, ar, kw, rt, ig] = await Promise.all(files.map(f => jget(base + f)));
+    const files = ['data/products.json', 'data/status.json', 'data/admin/overrides.json', 'data/admin/clips.json', 'data/admin/brands_admin.json', 'data/admin/settings.json', 'data/admin/articles.json', 'data/admin/keywords.json', 'data/rate.json', 'data/admin/insta.json', 'data/admin/manual.json'];
+    const [pd, sd, ov, cl, ba, se, ar, kw, rt, ig, mn] = await Promise.all(files.map(f => jget(base + f)));
     D.products = pd?.products || []; D.gen = pd?.generated_at || ''; D.status = sd?.brands || [];
     D.ov = ov || {}; D.clips = cl || []; D.insta = Array.isArray(ig) ? ig : []; D.badm = ba || {}; D.set = { ...D.set, ...(se || {}) };
     if (D.set.site_name === 'Viefs') D.set.site_name = 'VieBuy';
@@ -63,6 +63,15 @@ const CV = (() => {
     D.set.rate_manual = D.set.rate;
     if ((D.set.rate_mode || 'auto') === 'auto' && D.rateInfo) D.set.rate = Math.round(D.rateInfo.market * (1 - (+D.set.rate_margin || 0) / 100));   // tên cũ → tên mới
     if (D.set.slogan === "Vietnam's new wave, delivered.") D.set.slogan = 'Exploring local brands from Vietnam - Emerging Fashion Capital'; D.articles = ar || []; D.kw = kw || {};
+    // sản phẩm admin thêm tay (web brand chưa công khai trong danh mục). Khi crawler đọc được món đó thì bản tay tự bị bỏ qua.
+    D.manual = Array.isArray(mn) ? mn : []; D.manualDup = new Set();
+    const ukey = u => { try { u = decodeURIComponent(u || '') } catch (e) {} return String(u || '').toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop() };
+    const seen = new Set(D.products.map(p => p.brand + '|' + ukey(p.url)));
+    for (const m of D.manual) {
+      if (!m || !m.id || !m.brand) continue;
+      if (seen.has(m.brand + '|' + ukey(m.url))) { D.manualDup.add(m.id); continue }
+      D.products.push({ ...m, images: [...(m.images || [])], manual: true });
+    }
     D.byId = Object.fromEntries(D.products.map(p => [p.id, p]));
     D.products.forEach(applyCover);
     applyCats();

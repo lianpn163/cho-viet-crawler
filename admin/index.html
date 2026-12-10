@@ -151,14 +151,14 @@ function render(){
  const hi=warns.filter(w=>w.level!=='low').length;
  const newO=orders.filter(o=>(o.status||'new')==='new').length;
  // 5 mục chính, mỗi mục có vài tab con
- const G=[['orders','Đơn hàng',newO,[['orders','Đơn hàng'],['notify','Chờ hàng',back]]],['products','Sản phẩm',hi+left,[['cat','Sản phẩm',left],['cats','Danh mục'],['warn','Cảnh báo',hi]]],
+ const G=[['orders','Đơn hàng',newO,[['orders','Đơn hàng'],['notify','Chờ hàng',back]]],['products','Sản phẩm',hi+left,[['cat','Sản phẩm',left],['manual','Thêm tay'],['cats','Danh mục'],['warn','Cảnh báo',hi]]],
   ['brand','Brand',rv,[['brand','Brand']]],['web','Trang web',0,[['content','Trang chủ & chữ'],['clip','Moodboard'],['journal','Journal']]],['settings','Cài đặt',0,[['set','Cài đặt'],['qr','QR code']]]];
  if(page==='shop')page='products';if(!G.some(g=>g[0]===page))page='orders';
  const g=G.find(x=>x[0]===page);if(!g[3].some(([k])=>k===tab))tab=g[3][0][0];
  $('pages').innerHTML=G.map(([k,l,n])=>`<button class="${page===k?'on':''}" data-page="${k}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')+`<button data-logout class="lo">Thoát</button>`;
  $('box').innerHTML=(g[3].length>1?`<div class="atabs">${g[3].map(([k,l,n])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>`:'')+`<div id="aBody"></div>`;
  if(tab==='orders'){$('box').innerHTML=$('box').innerHTML.replace('<div id="aBody"></div>','');const sub=$('box').innerHTML;return pageOrders(sub)}
- ({cats:tCats,content:tContent,warn:tWarn,cat:tCat,brand:tBrand,notify:tNotify,journal:tJournal,clip:tClip,qr:tQr,set:tSet})[tab]();
+ ({manual:tManual,cats:tCats,content:tContent,warn:tWarn,cat:tCat,brand:tBrand,notify:tNotify,journal:tJournal,clip:tClip,qr:tQr,set:tSet})[tab]();
 }
 const ovOf=p=>D.ov[p.id]||{};
 const foldA=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
@@ -339,6 +339,40 @@ function syncForm(){const f=$('artForm');if(!f)return;const a=editing;a.title=f.
 /* ví dụ của từ khoá chưa rõ: hiện tên brand + link mở trang sản phẩm trên web brand */
 function kwSample(x){const t=typeof x==='string'?x:x.t,p=(x&&x.u&&{url:x.u,brand:x.b})||D.products.find(p=>p.title===t)||{},b=p.brand?st(p.brand).name:'';
  return `<span class="note" style="font-size:14px">${b?`<b style="color:var(--ink,#111)">${esc(b)}</b> · `:''}${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(t)} ↗</a>`:esc(t)}</span>`}
+/* --- sản phẩm thêm tay: món brand đã bán nhưng web brand chưa công khai trong danh mục (vd RVB SORA) --- */
+let mEdit=null,mImgs=[];
+const mInp='min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font:inherit';
+function tManual(){
+ const M=D.manual||[],e=mEdit?M.find(m=>m.id===mEdit):null,v=e||{},sizes=(v.variants||[]).filter(x=>x.options?.length).map(x=>x.options[0]);
+ if(!e&&mEdit)mEdit=null;
+ const brands=D.status.map(b=>`<option value="${esc(b.id)}"${v.brand===b.id?' selected':''}>${esc(b.name)}</option>`).join('');
+ const cats=catRows().map(c=>`<option value="${esc(c.key)}"${(v.category||'')===c.key?' selected':''}>${esc(c.key)} · ${esc(c.en)}</option>`).join('');
+ $('aBody').innerHTML=`<div class="panel"><h3>${e?'Sửa sản phẩm thêm tay':'Thêm sản phẩm bằng tay'}</h3>
+ <p class="note">Dùng khi brand đã bán món mới trên web nhưng VieBuy chưa đọc được (vd bộ SORA của RVB). Món thêm tay hiện ở mục New in. Giá và còn hàng <b>không tự cập nhật</b>, bà tự sửa. Khi nào VieBuy tự đọc được món này thì bản thêm tay tự ẩn, bà chỉ cần xoá.</p>
+ <form class="f" id="manForm" style="margin-top:10px">
+  <div class="two"><label>Brand<select name="brand" required>${brands}</select></label><label>Danh mục<select name="category" required>${cats}</select></label></div>
+  <label>Link sản phẩm trên web brand<input name="url" type="url" required value="${esc(v.url||'')}" placeholder="https://rvb.vn/product/ao-sora-ignition-jersey-black"></label>
+  <label>Tên sản phẩm<input name="title" required value="${esc(v.title||'')}" placeholder="Áo SORA Ignition Jersey Black"></label>
+  <div class="two"><label>Giá đang bán (VND)<input name="price" inputmode="numeric" required value="${v.price?v.price.toLocaleString('vi-VN'):''}" placeholder="520.000"></label>
+   <label>Giá gốc nếu đang giảm (không bắt buộc)<input name="compare" inputmode="numeric" value="${v.compare_at?v.compare_at.toLocaleString('vi-VN'):''}" placeholder="để trống nếu không giảm"></label></div>
+  <div class="two"><label>Các size (cách nhau dấu phẩy)<input name="sizes" value="${esc(sizes.join(', '))}" placeholder="S, M, L, XL · để trống nếu free size"></label>
+   <label>Size đã hết (không bắt buộc)<input name="out" value="${esc((v.variants||[]).filter(x=>!x.available&&x.options?.length).map(x=>x.options[0]).join(', '))}" placeholder="vd XL"></label></div>
+  <div><b style="font-size:14px">Ảnh (ảnh đầu là ảnh chính, tối đa 6)</b>
+   <div class="mrow" style="margin-top:6px;align-items:flex-start;gap:8px">${mImgs.map((u,i)=>`<div style="display:grid;gap:4px;justify-items:center"><img src="${esc(u.startsWith('http')?u:'/'+u)}" alt="" referrerpolicy="no-referrer" style="width:72px;height:90px;object-fit:cover;border-radius:4px;border:1px solid var(--line)"><span class="mrow" style="gap:2px"><button type="button" class="btn sm alt" data-mimv="${i}" data-dir="-1" ${i?'':'disabled'} aria-label="Sang trái">←</button><button type="button" class="btn sm alt" data-mirm="${i}" aria-label="Bỏ ảnh">×</button></span></div>`).join('')}
+   ${mImgs.length<6?`<label class="btn sm alt" style="display:grid;place-items:center;font-weight:600;cursor:pointer;width:72px;height:90px;text-align:center">+ Tải ảnh<input type="file" accept="image/*" multiple data-mimg hidden></label>`:''}</div>
+   <div class="mrow" style="margin-top:8px"><input id="mImgUrl" placeholder="hoặc dán link ảnh (chuột phải vào ảnh trên web brand → Sao chép địa chỉ ảnh)" style="${mInp};flex:1 1 320px"><button type="button" class="btn sm alt" data-miadd>Thêm link ảnh</button></div></div>
+  <div class="mrow"><button class="btn">${e?'Lưu thay đổi':'Thêm sản phẩm'}</button>${e?'<button type="button" class="btn alt" data-mcancel>Huỷ sửa</button>':''}</div>
+ </form></div>
+ <div class="panel"><h3>Đã thêm tay (${M.length})</h3>${M.length?M.map(m=>{const dup=D.manualDup?.has(m.id),out=!(m.variants||[]).some(x=>x.available);
+  return `<div class="crow" style="grid-template-columns:56px 1fr auto;align-items:center"><img src="${esc((m.images||[])[0]?((m.images[0].startsWith('http')?'':'/')+m.images[0]):'')}" alt="" referrerpolicy="no-referrer" style="width:56px;height:70px;object-fit:cover;border-radius:4px;background:var(--line)">
+  <div><b>${esc(m.title)}</b> <span class="note">· ${esc(st(m.brand).name||m.brand)} · ${vnd(m.price)}${out?' · <b>hết hàng</b>':''}</span>
+   ${dup?'<div class="note" style="color:#b5432e">VieBuy đã tự đọc được món này, bản thêm tay đang bị ẩn. Bà xoá đi được rồi.</div>':''}
+   <div class="note"><a href="${esc(m.url)}" target="_blank" rel="noopener">Mở trên web brand ↗</a></div></div>
+  <div class="mrow" style="gap:6px"><button class="btn sm alt" data-medit="${esc(m.id)}">Sửa</button><button class="btn sm alt" data-mout="${esc(m.id)}">${out?'Còn hàng lại':'Hết hàng'}</button><button class="btn sm alt" data-mdel="${esc(m.id)}">Xoá</button></div></div>`}).join(''):'<p class="note">Chưa có món nào.</p>'}</div>`;
+}
+function keepManForm(fn){const f=$('manForm'),vals=f?Object.fromEntries([...f.elements].filter(x=>x.name).map(x=>[x.name,x.value])):null;fn();const g=$('manForm');if(g&&vals)for(const[k,v]of Object.entries(vals))if(g[k])g[k].value=v}
+const mNum=x=>+String(x||'').replace(/[^\d]/g,'')||0;
+async function saveManual(L){if(await saveFile('manual.json',L)){await CV.load('/');render();return true}}
 /* --- ảnh chính của sản phẩm --- */
 const pimgOpen=new Set(),thumbS='width:64px;height:80px;object-fit:cover;border-radius:4px;display:block';
 function pimgStrip(p){const I=p.orig||p.images,cur=p.images[0],own=ovOf(p).cover;
@@ -837,6 +871,13 @@ document.addEventListener('click',async e=>{
  else if(d.fup!==undefined||d.fdown!==undefined){const i=+(d.fup??d.fdown),j=d.fup!==undefined?i-1:i+1,f=draftC.faq;[f[i],f[j]]=[f[j],f[i]];render()}
  else if(d.pimg){pimgOpen.has(d.pimg)?pimgOpen.delete(d.pimg):pimgOpen.add(d.pimg);render()}
  else if(d.pcov!==undefined){const p=D.byId[d.pcov];if(await saveOv(ov=>{const m=ov[d.pcov]||(ov[d.pcov]={});if(d.u)m.cover=d.u;else delete m.cover})){CV.applyCover(p);toast('Đã đổi ảnh chính');render()}}
+ else if(d.miadd!==undefined){const u=$('mImgUrl').value.trim();if(!/^https:\/\/\S+$/.test(u))return toast('Link ảnh phải bắt đầu bằng https://');if(mImgs.length<6)mImgs.push(u);keepManForm(()=>render())}
+ else if(d.mimv!==undefined){const i=+d.mimv;if(i>0){[mImgs[i-1],mImgs[i]]=[mImgs[i],mImgs[i-1]]}keepManForm(()=>render())}
+ else if(d.mirm!==undefined){mImgs.splice(+d.mirm,1);keepManForm(()=>render())}
+ else if(d.medit){const m=(D.manual||[]).find(x=>x.id===d.medit);mEdit=d.medit;mImgs=[...(m?.images||[])];render();scrollTo(0,0)}
+ else if(d.mcancel!==undefined){mEdit=null;mImgs=[];render()}
+ else if(d.mout){const L=(D.manual||[]).map(m=>{if(m.id!==d.mout)return m;const on=!m.variants.some(x=>x.available);const variants=m.variants.map(x=>({...x,available:on}));return {...m,variants,in_stock:on}});await saveManual(L)}
+ else if(d.mdel){if(!confirm('Xoá món thêm tay này?'))return;await saveManual((D.manual||[]).filter(m=>m.id!==d.mdel))}
  else if(d.babmv){const r=rec(d.babmv),I=[...(r.about_imgs||[])],i=+d.i,j=i+ +d.dir;if(j<0||j>=I.length)return;[I[i],I[j]]=[I[j],I[i]];r.about_imgs=I;await saveBab(d.babmv,r)}
  else if(d.babrm){const r=rec(d.babrm),I=(r.about_imgs||[]).filter((_,i)=>i!==+d.i);if(I.length)r.about_imgs=I;else delete r.about_imgs;await saveBab(d.babrm,r)}
  else if(d.bcoverrm){const r=rec(d.bcoverrm);delete r.cover;D.badm[d.bcoverrm]=r;if(await saveFile('brands_admin.json',D.badm))render()}
@@ -969,6 +1010,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   await saveHero('clips',L);toast('Đã thêm clip. Nhớ ghi nguồn cho clip của brand nhé.',5000)}
  else if(d.bcover&&t.files[0]){const p=await upload(t.files[0]);if(p){const r=rec(d.bcover);r.cover=p;D.badm[d.bcover]=r;if(await saveFile('brands_admin.json',D.badm))render()}}
  else if(d.bcov){const r=rec(d.bcov),v=+t.value;if(v>1)r.cover_n=v;else delete r.cover_n;D.badm[d.bcov]=r;D.products.filter(p=>p.brand===d.bcov).forEach(CV.applyCover);if(await saveFile('brands_admin.json',D.badm)){toast('Đã lưu');render()}}
+ else if(d.mimg!==undefined&&t.files.length){for(const f of [...t.files].slice(0,6-mImgs.length)){const p=await upload(f,2400);if(p)mImgs.push(p)}keepManForm(()=>render())}
  else if(d.bab){const r=rec(d.bab),v=t.value.replace(/\r/g,'').trim();if(v)r[d.f]=v;else delete r[d.f];if(await saveBab(d.bab,r,false))toast('Đã lưu')}
  else if(d.babimg&&t.files.length){const r=rec(d.babimg),I=[...(r.about_imgs||[])];for(const f of [...t.files].slice(0,6-I.length)){const p=await upload(f,2400);if(p)I.push(p)}r.about_imgs=I;await saveBab(d.babimg,r)}
  else if(d.bkw){const r=rec(d.bkw);r.boost_kw=t.value.split(',').map(x=>x.trim()).filter(Boolean).join(', ');D.badm[d.bkw]=r;if(await saveFile('brands_admin.json',D.badm)){toast('Đã lưu');render()}}
@@ -993,6 +1035,13 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
  if(f.id==='loginForm'){pw=f.pw.value;const r=await api('/api/login',{});if(r.ok){try{sessionStorage.setItem('cv_pw',pw)}catch(x){}await loadNotes();await loadWarns();await loadPay();await loadRemote();await loadOrders();render();pullOnline(true)}else{pw='';$('loginMsg').textContent=r.j.error||'Không đăng nhập được'}}
  if(f.id==='costForm'){const c={...(D.set.cost||{})};['vn_inbound','packaging','pack_kg','pay_fee_pct','consol_perkg','auspost_over5','extra_aud'].forEach(k=>{const v=parseFloat(f[k].value);if(!isNaN(v))c[k]=v});const s={...D.set,cost:c};if(await saveFile('settings.json',s)){D.set=s;render()}return}
  if(f.id==='depForm'){const s={...D.set,dep1:f.dep1.value.trim(),dep2:f.dep2.value.trim(),dep3:f.dep3.value.trim()};if(await saveFile('settings.json',s)){D.set=s;render()}return}
+ if(f.id==='manForm'){const L=[...(D.manual||[])],price=mNum(f.price.value),cmp=mNum(f.compare.value),url=f.url.value.trim(),brand=f.brand.value;
+  if(!price)return toast('Nhập giá bán');if(!mImgs.length)return toast('Thêm ít nhất 1 ảnh');
+  const sz=f.sizes.value.split(',').map(x=>x.trim()).filter(Boolean),out=new Set(f.out.value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
+  const vs=(sz.length?sz:[null]).map(z=>({name:z||'Free size',options:z?[z]:[],price,compare_at:cmp>price?cmp:0,available:!(z&&out.has(z.toLowerCase())),grams:0}));
+  const old=mEdit&&L.find(m=>m.id===mEdit),handle=(slug(url.replace(/[?#].*$/,'').replace(/\/+$/,'').split('/').pop())||slug(f.title.value)).slice(0,80);
+  const now=new Date().toISOString(),m={id:old?old.id:'manual:'+brand+':'+handle+(L.some(x=>x.id==='manual:'+brand+':'+handle)?'-'+Date.now().toString(36):''),brand,url,title:f.title.value.trim(),category:f.category.value,type:'',images:[...mImgs],price,compare_at:cmp>price?cmp:0,option_names:sz.length?['Size']:[],variants:vs,in_stock:vs.some(x=>x.available),created:old?.created||now,first_seen:old?.first_seen||now,sellable:true};
+  if(old)L[L.indexOf(old)]=m;else L.unshift(m);if(await saveManual(L)){toast(old?'Đã lưu':'Đã thêm, món này đã lên web sau khi Commit và Push');mEdit=null;mImgs=[];render()}return}
  if(f.id==='addCat'){const key=f.key.value.trim(),en=f.en.value.trim();if(!key||!en)return;if(CATS.includes(key))return toast('Danh mục này đã có');const r=catRows();r.splice(r.length-1,0,{key,en,hidden:false});await saveCats(r);toast('Đã thêm '+en);return}
  if(f.id==='addBrand'){let u=f.url.value.trim();const dom=u.replace(/^https?:\/\//i,'').split('/')[0].replace(/^www\./,'').toLowerCase();
   const id=dom.split('.')[0].replace(/[^a-z0-9-]/g,'').slice(0,40);if(!id)return toast('Link không hợp lệ');
