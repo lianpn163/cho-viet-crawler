@@ -1,0 +1,418 @@
+[
+ {
+  "id": "manual:rvb:sora-plaid-jort-beige-1",
+  "brand": "rvb",
+  "url": "https://rvb.vn/product/sora-plaid-jort-beige-1",
+  "title": "SORA PLAID Jort BEIGE",
+  "category": "Áo thun & polo",
+  "type": "",
+  "images": [
+   "data/admin/media/20261210-fd061da4.avif",
+   "data/admin/media/20261210-536cc564.avif",
+   "data/admin/media/20261210-ce7068ad.avif",
+   "data/admin/media/20261210-1cc02176.avif",
+   "data/admin/media/20261210-8e8f73fc.avif",
+   "data/admin/media/20261210-0dbba663.avif"
+  ],
+  "price": 690000,
+  "compare_at": 0,
+  "option_names": [
+   "Size"
+  ],
+  "variants": [
+   {
+    "name": "S",
+    "options": [
+     "S"
+    ],
+    "price": 690000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   },
+   {
+    "name": "M",
+    "options": [
+     "M"
+    ],
+    "price": 690000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   },
+   {
+    "name": "L",
+    "options": [
+     "L"
+    ],
+    "price": 690000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "XL",
+    "options": [
+     "XL"
+    ],
+    "price": 690000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   },
+   {
+    "name": "XXL",
+    "options": [
+     "XXL"
+    ],
+    "price": 690000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   }
+  ],
+  "in_stock": true,
+  "created": "2026-12-10T13:19:55.138Z",
+  "first_seen": "2026-12-10T13:19:55.138Z",
+  "sellable": true
+ },
+ {
+  "id": "manual:rvb:sora-plaid-shirt-beige",
+  "brand": "rvb",
+  "url": "https://rvb.vn/product/sora-plaid-shirt-beige",
+  "title": "SORA PLAID Shirt BEIGE",
+  "category": "Áo thun & polo",
+  "type": "",
+  "images": [
+   "data/admin/media/20261210-ec4d54b6.avif",
+   "data/admin/media/20261210-e523e48a.avif",
+   "data/admin/media/20261210-6e3cf9ea.avif",
+   "data/admin/media/20261210-502f18ad.avif",
+   "data/admin/media/20261210-a736e35e.avif",
+   "data/admin/media/20261210-d78bf454.avif"
+  ],
+  "price": 790000,
+  "compare_at": 0,
+  "option_names": [
+   "Size"
+  ],
+  "variants": [
+   {
+    "name": "S",
+    "options": [
+     "S"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   },
+   {
+    "name": "M",
+    "options": [
+     "M"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "L",
+    "options": [
+     "L"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "XL",
+    "options": [
+     "XL"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   },
+   {
+    "name": "XXL",
+    "options": [
+     "XXL"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   }
+  ],
+  "in_stock": true,
+  "created": "2026-12-10T13:17:47.687Z",
+  "first_seen": "2026-12-10T13:17:47.687Z",
+  "sellable": true
+ },
+ {
+  "id": "manual:rvb:ao-sora-ignition-jersey-gray",
+  "brand": "rvb",
+  "url": "https://rvb.vn/product/ao-sora-ignition-jersey-gray",
+  "title": "Áo SORA IGNITION Jersey GRAY",
+  "category": "Áo thun & polo",
+  "type": "",
+  "images": [
+   "data/admin/media/20261210-7627b74c.avif"
+  ],
+  "price": 520000,
+  "compare_at": 0,
+  "option_names": [
+   "Size"
+  ],
+  "variants": [
+   {
+    "name": "S",
+    "options": [
+     "S"
+    ],
+    "price": 520000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "M",
+    "options": [
+     "M"
+    ],
+    "price": 520000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "L",
+    "options": [
+     "L"
+    ],
+    "price": 520000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   }
+  ],
+  "in_stock": true,
+  "created": "2026-12-10T13:16:00.955Z",
+  "first_seen": "2026-12-10T13:16:00.955Z",
+  "sellable": true
+ },
+ {
+  "id": "manual:rvb:ao-sora-ignition-jersey-black",
+  "brand": "rvb",
+  "url": "https://rvb.vn/product/ao-sora-ignition-jersey-black",
+  "title": "Áo SORA IGNITION Jersey BLACK",
+  "category": "Áo thun & polo",
+  "type": "",
+  "images": [
+   "data/admin/media/20261210-7fb75117.avif",
+   "data/admin/media/20261210-f2ca8f31.avif",
+   "data/admin/media/20261210-180d82b0.avif",
+   "data/admin/media/20261210-42372289.avif",
+   "data/admin/media/20261210-7c45038a.avif",
+   "data/admin/media/20261210-f6f50f3d.avif"
+  ],
+  "price": 520000,
+  "compare_at": 0,
+  "option_names": [
+   "Size"
+  ],
+  "variants": [
+   {
+    "name": "S",
+    "options": [
+     "S"
+    ],
+    "price": 520000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "M",
+    "options": [
+     "M"
+    ],
+    "price": 520000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "L",
+    "options": [
+     "L"
+    ],
+    "price": 520000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   }
+  ],
+  "in_stock": true,
+  "created": "2026-12-10T13:14:33.790Z",
+  "first_seen": "2026-12-10T13:14:33.790Z",
+  "sellable": true
+ },
+ {
+  "id": "manual:rvb:qu-e1-ba-a7n-sora-blouson-pant-camo",
+  "brand": "rvb",
+  "url": "https://rvb.vn/product/qu%E1%BA%A7n-sora-blouson-pant-camo",
+  "title": "Quần SORA BLOUSON Pant CAMO",
+  "category": "Quần",
+  "type": "",
+  "images": [
+   "data/admin/media/20261210-c921b03c.avif",
+   "data/admin/media/20261210-225ae5d7.avif",
+   "data/admin/media/20261210-6957921b.avif",
+   "data/admin/media/20261210-d1622074.avif",
+   "data/admin/media/20261210-14e9b7ff.webp"
+  ],
+  "price": 790000,
+  "compare_at": 0,
+  "option_names": [
+   "Size"
+  ],
+  "variants": [
+   {
+    "name": "S",
+    "options": [
+     "S"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   },
+   {
+    "name": "M",
+    "options": [
+     "M"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "L",
+    "options": [
+     "L"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "XL",
+    "options": [
+     "XL"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "XXL",
+    "options": [
+     "XXL"
+    ],
+    "price": 790000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   }
+  ],
+  "in_stock": true,
+  "created": "2026-12-10T13:12:51.974Z",
+  "first_seen": "2026-12-10T13:12:51.974Z",
+  "sellable": true
+ },
+ {
+  "id": "manual:rvb:ao-sora-blouson-jacket-camo",
+  "brand": "rvb",
+  "url": "https://rvb.vn/product/ao-sora-blouson-jacket-camo",
+  "title": "Áo SORA BLOUSON Jacket CAMO",
+  "category": "Áo khoác",
+  "type": "",
+  "images": [
+   "data/admin/media/20261210-d4c1b0a5.avif",
+   "data/admin/media/20261210-2911f67b.avif",
+   "data/admin/media/20261210-fd72ceb3.avif",
+   "data/admin/media/20261210-e8bef62e.avif",
+   "data/admin/media/20261210-3ad44c73.avif",
+   "data/admin/media/20261210-56a66120.avif"
+  ],
+  "price": 890000,
+  "compare_at": 0,
+  "option_names": [
+   "Size"
+  ],
+  "variants": [
+   {
+    "name": "S",
+    "options": [
+     "S"
+    ],
+    "price": 890000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   },
+   {
+    "name": "M",
+    "options": [
+     "M"
+    ],
+    "price": 890000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "L",
+    "options": [
+     "L"
+    ],
+    "price": 890000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   },
+   {
+    "name": "XL",
+    "options": [
+     "XL"
+    ],
+    "price": 890000,
+    "compare_at": 0,
+    "available": true,
+    "grams": 0
+   },
+   {
+    "name": "XXL",
+    "options": [
+     "XXL"
+    ],
+    "price": 890000,
+    "compare_at": 0,
+    "available": false,
+    "grams": 0
+   }
+  ],
+  "in_stock": true,
+  "created": "2026-12-10T13:10:55.509Z",
+  "first_seen": "2026-12-10T13:10:55.509Z",
+  "sellable": true
+ }
+]
